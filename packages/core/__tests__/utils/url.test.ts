@@ -33,6 +33,19 @@ it('get port', () => {
   (global as any).jsdom.reconfigure({ url: 'http://localhost/' });
 });
 
+it('ignores colon-separated numbers outside the host when getting the port', () => {
+  expect(url.getPort('https://example.org/blog/tag:2013')).toBe(443);
+  expect(url.getPort('http://example.org?time=12:30')).toBe(80);
+  expect(url.getPort('https://example.org#section:2')).toBe(443);
+  expect(url.getPort('/blog/page:2')).toBeUndefined();
+});
+
+it('distinguishes an explicit port from numbers in an IPv6 address or path', () => {
+  expect(url.getPort('https://[::1]/page:2')).toBe(443);
+  expect(url.getPort('https://[::1]:8443/page:2')).toBe(8443);
+  expect(url.getPort('//localhost:8111/page:2')).toBe(8111);
+});
+
 it('get path', () => {
   expect(url.getPath()).toBe('/');
 

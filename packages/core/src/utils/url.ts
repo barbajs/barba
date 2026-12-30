@@ -54,9 +54,10 @@ export const getHash = (url: string): string => parse(url).hash;
  * Parse URL for path, query and hash and more.
  */
 export const parse = (url: string): IUrlBase => {
-  // Port
+  // Only a trailing :port in the authority can specify a port.
   let port;
-  const matches = url.match(/:\d+/);
+  const authority = url.match(/^(?:[a-z][a-z\d+.-]*:)?\/\/[^/?#]*/i);
+  const matches = authority && authority[0].match(/:\d+$/);
 
   if (matches === null) {
     if (/^http/.test(url)) {
