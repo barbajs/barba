@@ -98,6 +98,29 @@ it('fetch text content', async () => {
   expect(barba.cache.getStatus(url)).toEqual('fulfilled');
 });
 
+it.each([
+  ['http://localhost/page', 'http://localhost/page#section'],
+  ['http://localhost/new?x=1', 'http://localhost/new?x=1#section'],
+  ['http://localhost/new#other', 'http://localhost/new#other'],
+])('preserves the requested fragment unless %s supplies one', async (target, expected) => {
+  const href = 'http://localhost/page#section';
+  const send = jest.spyOn(XMLHttpRequest.prototype, 'send');
+  try {
+    xhrMock.get(/\/page/, (req, res) => {
+      // xhr-mock leaves responseURL empty, unlike a browser.
+      Object.defineProperty(send.mock.instances[0], 'responseURL', { value: target });
+      return res.status(200).body(content);
+    });
+
+    const result = await request(href, 2e3, requestError, barba.cache, barba.headers);
+    expect(result.url.href).toBe(expected);
+    expect(result.url.hash).toBe(expected.split('#')[1]);
+    expect(barba.cache.getTarget(href)).toBe(expected);
+  } finally {
+    send.mockRestore();
+  }
+});
+
 // it('throws bad connection error', async () => {
 //   const error = new Error('Bad connection or reduced data usage mode');
 

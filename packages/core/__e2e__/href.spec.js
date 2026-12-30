@@ -59,4 +59,21 @@ describe('Transition', () => {
     });
     cy.final('/page.html', 'page', 'page');
   });
+
+  it('keeps the hash in a prefetched URL and the enter hook', () => {
+    const href = `${origin}/${prefix}/${page}${query}${hash}`;
+    const enter = cy.stub();
+
+    cy.prepare('/href.html', 'href', 'href');
+    cy.window().then(({ barba }) => {
+      barba.hooks.enter(({ next }) => enter(next.url.hash));
+      barba.prefetch(href);
+
+      return barba.cache.getRequest(href);
+    });
+    cy.get('[data-test=complex]').click();
+    cy.location('href').should('eq', href);
+    cy.final('/page.html', 'page', 'page');
+    cy.wrap(enter).should('have.been.calledWith', 'hash');
+  });
 });
