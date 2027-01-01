@@ -36,8 +36,12 @@ function request(
     xhr.onreadystatechange = () => {
       if (xhr.readyState === XMLHttpRequest.DONE) {
         if (xhr.status === 200) {
-          /* istanbul ignore next: bypass jest since xhr-mock doesn't support custom xhr.responseURL */
-          const responseURL = xhr.responseURL !== '' && xhr.responseURL !== url ? xhr.responseURL : url;
+          // XHR omits the fragment from responseURL. Keep it on the final URL used by hooks and the cache.
+          let responseURL = xhr.responseURL || url;
+          const hashIndex = url.indexOf('#');
+          if (hashIndex !== -1 && responseURL.indexOf('#') === -1) {
+            responseURL += url.slice(hashIndex);
+          }
 
           resolve({
             html: xhr.responseText,
